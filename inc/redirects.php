@@ -28,6 +28,7 @@ function haunted_tech_retired_paths() {
         // renamed 2026-08, when MONKII became MechApe
         '/monkii'                          => '/mechape/',
         '/monkii-local-private-llm-studio' => '/mechape-local-private-llm-studio/',
+        '/neon-collar'                     => '/webnovel/neon-collar/',
     ];
 }
 
