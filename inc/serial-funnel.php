@@ -370,6 +370,11 @@ function ht_render_serial_doors($attributes = []) {
 
 /** One current transmission per featured serial, presented as a monitor guide. */
 function ht_render_latest_episodes($attributes = []) {
+    return ht_render_transmission_guide();
+}
+
+/** A dossier omits its own channel and uses a heading distinct from the homepage. */
+function ht_render_transmission_guide($exclude_webnovel_id = 0) {
     $channel_names = [
         'Neon Collar',
         'Victoria',
@@ -421,6 +426,7 @@ function ht_render_latest_episodes($attributes = []) {
         }
 
         $dossier = $serial ?: get_page_by_path(sanitize_title($channel_name), OBJECT, 'page');
+        if ($dossier && (int) $dossier->ID === $exclude_webnovel_id) continue;
         $schedule = $dossier ? (string) ht_serial_field('update_schedule', $dossier->ID) : '';
         $onsite_url = $dossier ? get_permalink($dossier) : home_url('/start-here/');
         if (!$dossier && $chapter) {
@@ -485,13 +491,16 @@ function ht_render_latest_episodes($attributes = []) {
         );
     }
 
+    if (!$channels) return '';
+    $title = $exclude_webnovel_id ? __('Other Serials', 'haunted-tech') : __('Latest Transmissions', 'haunted-tech');
+    $heading_id = $exclude_webnovel_id ? 'other-serials-title-' . $exclude_webnovel_id : 'latest-episodes-title';
     ob_start(); ?>
-    <section class="latest-episodes transmission-guide" id="latest-episodes" aria-labelledby="latest-episodes-title">
-      <span class="section-anchor-alias" id="web-novels" aria-hidden="true"></span>
+    <section class="latest-episodes transmission-guide"<?php if (!$exclude_webnovel_id): ?> id="latest-episodes"<?php endif; ?> aria-labelledby="<?php echo esc_attr($heading_id); ?>">
+      <?php if (!$exclude_webnovel_id): ?><span class="section-anchor-alias" id="web-novels" aria-hidden="true"></span><?php endif; ?>
       <header class="transmission-guide-header">
         <div>
           <p class="transmission-guide-kicker"><?php esc_html_e('Currently serializing', 'haunted-tech'); ?></p>
-          <h2 class="section-title" id="latest-episodes-title" data-text="<?php esc_attr_e('Latest Transmissions', 'haunted-tech'); ?>"><?php esc_html_e('Latest Transmissions', 'haunted-tech'); ?></h2>
+          <h2 class="section-title" id="<?php echo esc_attr($heading_id); ?>" data-text="<?php echo esc_attr($title); ?>"><?php echo esc_html($title); ?></h2>
         </div>
         <p><?php esc_html_e('Choose the onsite dossier. Follow the lit icon to the newest episode.', 'haunted-tech'); ?></p>
       </header>

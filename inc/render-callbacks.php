@@ -1458,30 +1458,9 @@ function ht_render_webnovel_modal_shell($attributes = []) {
     return ob_get_clean();
 }
 
-/**
- * "Also by Coda" for a web novel
- */
+/** Other active transmissions on a serial dossier or its popup. */
 function ht_render_also_by_webnovels($attributes = []) {
-    $current_id = get_the_ID();
-    $others = get_posts([
-        'post_type'      => 'webnovel',
-        'posts_per_page' => 4,
-        'post_status'    => 'publish',
-        'post__not_in'   => $current_id ? [$current_id] : [],
-        'orderby'        => 'date',
-        'order'          => 'DESC',
-    ]);
-    if (empty($others)) return '';
-    ob_start(); ?>
-    <section class="crt-section also-by-section">
-      <div class="section-header">
-        <h2 class="section-title">Other Serials</h2>
-        <div class="section-meta">More Live Channels</div>
-      </div>
-      <?php echo ht_render_crt_screen($others, '~/webnovels/other'); ?>
-    </section>
-    <?php
-    return ob_get_clean();
+    return ht_render_transmission_guide((int) get_the_ID());
 }
 
 function ht_render_webnovel_modal_content() {
