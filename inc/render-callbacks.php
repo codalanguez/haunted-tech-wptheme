@@ -1314,23 +1314,17 @@ function ht_render_also_by($attributes = []) {
 }
 
 /* ============================================================
- * RELATED ACROSS FORMATS — "you might also like" cross-recs.
- * Book pages recommend web novels; web novel pages recommend books.
- * Always scoped to this author — single-site, no external picks.
- * Prioritizes items whose `genre` field overlaps the current post's,
- * then backfills with the most recent items of the other format.
+ * Recommend related books on a webnovel dossier.
  * ============================================================ */
 function ht_render_related_across_formats($attributes = []) {
-    $current_id   = get_the_ID();
-    $current_type = $current_id ? get_post_type($current_id) : '';
-    if (!in_array($current_type, ['book', 'webnovel'], true)) return '';
+    $current_id = get_the_ID();
+    if (!$current_id || get_post_type($current_id) !== 'webnovel') return '';
 
-    $target_type   = ($current_type === 'book') ? 'webnovel' : 'book';
     $current_genre = strtolower((string) get_field('genre', $current_id));
     $genre_words   = array_filter(array_map('trim', preg_split('/[,\/&]+/', $current_genre)));
 
     $candidates = get_posts([
-        'post_type'      => $target_type,
+        'post_type'      => 'book',
         'posts_per_page' => -1,
         'post_status'    => 'publish',
         'orderby'        => 'date',
@@ -1350,32 +1344,11 @@ function ht_render_related_across_formats($attributes = []) {
     $others = array_slice(array_merge($matched, $unmatched), 0, 4);
     if (empty($others)) return '';
 
-    $is_wn   = ($target_type === 'webnovel');
-    $heading = ($current_type === 'book') ? 'You Might Also Like' : 'If You Like This, Try&hellip;';
-    $meta    = $is_wn ? 'A web novel by ' . get_bloginfo('name') : 'A book by ' . get_bloginfo('name');
-
-    // Webnovel recommendations reuse the CRT terminal listing (status dots,
-    // slugs) for visual consistency with the other webnovel sections. Book
-    // recommendations keep the cover-grid cards, since books have no
-    // serialization status and read better with cover art up front.
-    if ($is_wn) {
-        ob_start(); ?>
-        <section class="crt-section also-by-section related-cross-format">
-          <div class="section-header">
-            <h2 class="section-title"><?php echo $heading; ?></h2>
-            <div class="section-meta"><?php echo esc_html($meta); ?></div>
-          </div>
-          <?php echo ht_render_crt_screen($others, '~/webnovels/recommended'); ?>
-        </section>
-        <?php
-        return ob_get_clean();
-    }
-
     ob_start(); ?>
     <section class="also-by-section related-cross-format">
       <div class="section-header">
-        <h2 class="section-title"><?php echo $heading; ?></h2>
-        <div class="section-meta"><?php echo esc_html($meta); ?></div>
+        <h2 class="section-title">If You Like This, Try&hellip;</h2>
+        <div class="section-meta"><?php echo esc_html('A book by ' . get_bloginfo('name')); ?></div>
       </div>
       <div class="also-by-grid">
         <?php foreach ($others as $item):
@@ -1414,8 +1387,7 @@ function ht_render_book_modal_content() {
     return ht_render_single_book()
          . ht_render_book_excerpt()
          . ht_render_book_more_in_series()
-         . ht_render_also_by()
-         . ht_render_related_across_formats();
+         . ht_render_also_by();
 }
 
 /* ============================================================
