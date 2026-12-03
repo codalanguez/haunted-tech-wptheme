@@ -371,11 +371,10 @@ function ht_render_serial_doors($attributes = []) {
 /** One current transmission per featured serial, presented as a monitor guide. */
 function ht_render_latest_episodes($attributes = []) {
     $channel_names = [
+        'Neon Collar',
         'Victoria',
         'Taming Malice',
         'Nobody Came Looking',
-        'The First Sky',
-        'The Rust that Remains',
     ];
     $webnovels = get_posts([
         'post_type'      => 'webnovel',
@@ -421,18 +420,20 @@ function ht_render_latest_episodes($attributes = []) {
             if ($parent_id) $serial = get_post($parent_id);
         }
 
-        $onsite_url = $serial ? get_permalink($serial) : home_url('/start-here/');
-        if (!$serial && $chapter) {
+        $dossier = $serial ?: get_page_by_path(sanitize_title($channel_name), OBJECT, 'page');
+        $schedule = $dossier ? (string) ht_serial_field('update_schedule', $dossier->ID) : '';
+        $onsite_url = $dossier ? get_permalink($dossier) : home_url('/start-here/');
+        if (!$dossier && $chapter) {
             $onsite_url = get_permalink((int) ht_serial_field('webnovel', $chapter->ID));
         }
-        if (!$serial && $chapter && $onsite_url) {
+        if (!$dossier && $chapter && $onsite_url) {
             $onsite_url .= '#arc-' . sanitize_title($channel_name);
         }
         if ($channel_name === 'The Rust that Remains') {
             $onsite_url = home_url('/the-rust-that-remains/');
         }
 
-        $cover = $serial ? ht_serial_cover_url($serial->ID, 'thumbnail') : '';
+        $cover = $dossier ? ht_serial_cover_url($dossier->ID, 'thumbnail') : '';
         $episode_url = '';
         $platform = '';
         $episode_title = __('Signal awaiting next transmission', 'haunted-tech');
@@ -479,7 +480,7 @@ function ht_render_latest_episodes($attributes = []) {
         elseif (strpos($platform_lc, 'substack') !== false || strpos($platform_lc, 'newsletter.codalanguez.com') !== false) $platform_key = 'substack';
 
         $channels[] = compact(
-            'channel_name', 'onsite_url', 'cover', 'episode_url', 'platform', 'platform_key',
+            'channel_name', 'onsite_url', 'cover', 'episode_url', 'platform', 'platform_key', 'schedule',
             'episode_title', 'episode_label', 'access_label', 'release', 'episode_slug'
         );
     }
@@ -489,7 +490,7 @@ function ht_render_latest_episodes($attributes = []) {
       <span class="section-anchor-alias" id="web-novels" aria-hidden="true"></span>
       <header class="transmission-guide-header">
         <div>
-          <p class="transmission-guide-kicker"><?php esc_html_e('Five channels · live story signal', 'haunted-tech'); ?></p>
+          <p class="transmission-guide-kicker"><?php esc_html_e('Currently serializing', 'haunted-tech'); ?></p>
           <h2 class="section-title" id="latest-episodes-title" data-text="<?php esc_attr_e('Latest Transmissions', 'haunted-tech'); ?>"><?php esc_html_e('Latest Transmissions', 'haunted-tech'); ?></h2>
         </div>
         <p><?php esc_html_e('Choose the onsite dossier. Follow the lit icon to the newest episode.', 'haunted-tech'); ?></p>
@@ -515,7 +516,7 @@ function ht_render_latest_episodes($attributes = []) {
             </summary>
             <div class="transmission-channel-panel">
               <span class="transmission-waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              <p><?php echo esc_html(sprintf(__('Channel %1$s is carrying %2$s.', 'haunted-tech'), $channel_no, $channel['episode_title'])); ?></p>
+              <?php if ($channel['schedule']): ?><p><?php echo esc_html($channel['schedule']); ?></p><?php endif; ?>
               <div class="transmission-channel-actions">
                 <a class="transmission-onsite-link" href="<?php echo esc_url($channel['onsite_url']); ?>" data-serial-action="serial-index" data-serial="<?php echo esc_attr(sanitize_title($channel['channel_name'])); ?>"><?php esc_html_e('Open Onsite Dossier', 'haunted-tech'); ?> <span aria-hidden="true">&rarr;</span></a>
                 <?php if ($channel['episode_url'] && $channel['platform_key']): ?>
@@ -529,7 +530,7 @@ function ht_render_latest_episodes($attributes = []) {
           </details>
         <?php endforeach; ?>
       </div>
-      <p class="transmission-guide-footer"><?php esc_html_e('Five channels. Stories persist.', 'haunted-tech'); ?></p>
+      <p class="transmission-guide-footer"><?php echo esc_html(sprintf(_n('%d active channel', '%d active channels', count($channels), 'haunted-tech'), count($channels))); ?></p>
     </section>
     <?php return ob_get_clean();
 }
