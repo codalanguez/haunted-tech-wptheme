@@ -765,50 +765,19 @@ function ht_render_newsletter($attributes = []) {
 }
 
 /* ============================================================
- * THE LAB — free & open-source software exhibits
+ * THE LAB — creative engineering tools
  * ============================================================ */
 function ht_render_lab($attributes = []) {
-    $mechape_icon = HAUNTED_TECH_URI . '/assets/mechape-icon.png';
     ob_start(); ?>
     <section class="block-lab" id="lab">
       <div class="section-header">
-        <h2 class="section-title">The Lab</h2>
-        <div class="section-meta">Independent Software &mdash; Local Models, Optional Cloud Connections</div>
+        <h2 class="section-title"><?php esc_html_e('The Lab has a new home', 'haunted-tech'); ?></h2>
+        <div class="section-meta">CodeMonkeyArts &mdash; <?php esc_html_e('Creative Engineering by Coda Languez', 'haunted-tech'); ?></div>
       </div>
-      <div class="services-grid lab-grid">
-        <div class="service-card lab-card" id="lab-mechape">
-          <div class="service-icon-area lab-icon-area">
-            <img class="lab-icon" src="<?php echo esc_url($mechape_icon); ?>" alt="MechApe app icon" loading="lazy" width="256" height="256">
-          </div>
-          <div class="service-meta">
-            <div class="service-eyebrow">Local &middot; Private &middot; Yours</div>
-            <div class="service-title">MechApe</div>
-            <div class="service-desc">A local, private LLM studio that brings its own engine &mdash; projects, Claude-style skills, and live file knowledge. Out of the box, not one syllable of your conversations ever leaves your machine.</div>
-            <div class="lab-actions">
-              <a href="#mechape" class="service-btn" data-open-mechape>Enter the Studio</a>
-              <a href="https://payhip.com/b/OAadS" class="service-btn lab-btn-ghost">Buy for Windows &mdash; US$29</a>
-            </div>
-          </div>
-        </div>
-        <div class="service-card lab-card" id="lab-haunted-tech">
-          <div class="service-icon-area lab-icon-area">
-            <div class="service-icon"><i class="fa-solid fa-ghost" aria-hidden="true"></i></div>
-          </div>
-          <div class="service-meta">
-            <div class="service-eyebrow">Currently Possessing This Site</div>
-            <div class="service-title">Haunted Tech</div>
-            <div class="service-desc">The dark art-deco WordPress block theme you are looking at right now &mdash; CRT scanlines, glitch animations, a 3D bookshelf, and a ghost in the machine. MIT licensed; haunt responsibly.</div>
-            <div class="lab-actions">
-              <a href="https://github.com/codalanguez/haunted-tech-wptheme" class="service-btn" target="_blank" rel="noopener">GitHub</a>
-            </div>
-          </div>
-        </div>
+      <p class="lab-foot"><?php esc_html_e('Looking for MechApe, Haunted Tech, or my other creative tools? You will find them at CodeMonkeyArts.', 'haunted-tech'); ?></p>
+      <div class="lab-actions">
+        <a class="service-btn" href="https://codemonkeyarts.com/"><?php esc_html_e('Visit the Lab', 'haunted-tech'); ?> <span aria-hidden="true">&#8599;</span></a>
       </div>
-      <div class="lab-foot">Explore the full dossiers: <a href="<?php echo esc_url(home_url('/mechape/')); ?>">MechApe</a> &middot; <a href="<?php echo esc_url(home_url('/haunted-tech/')); ?>">Haunted Tech</a>.</div>
-      <div class="lab-actions lab-support-actions">
-        <a href="https://codalanguez.com/go/tipjar" class="service-btn lab-btn-ghost" target="_blank" rel="noopener noreferrer">Support the Lab &mdash; Leave a Tip</a>
-      </div>
-      <p class="lab-foot">Tips are optional. MechApe for Obsidian stays free; tips do not purchase the desktop edition.</p>
     </section>
     <?php
     return ob_get_clean();
@@ -821,20 +790,17 @@ function ht_render_lab($attributes = []) {
  * saved footer template part, and the #mechape hash is a published URL.
  * ============================================================ */
 function ht_render_mechape_modal($attributes = []) {
-    $icon = HAUNTED_TECH_URI . '/assets/mechape-icon.png';
-    $shot = HAUNTED_TECH_URI . '/assets/mechape-workspace-chat.png';
     ob_start(); ?>
     <div class="mechape-modal" id="mechape-modal" role="dialog" aria-modal="true" aria-labelledby="mechape-name" aria-hidden="true" tabindex="-1">
-<div class="mechape-frame mechape-bento-frame">
-<div class="mp-toolbar"><span><?php esc_html_e('Your own AI workspace', 'haunted-tech'); ?></span><button class="mechape-close" aria-label="<?php esc_attr_e('Close MechApe studio', 'haunted-tech'); ?>">&times;</button></div>
-<div class="mp-grid">
-<div class="mp-brand mp-panel"><img src="<?php echo esc_url($icon); ?>" alt="" width="56" height="56"><h2 class="mechape-name" id="mechape-name">MechApe</h2><p class="mp-headline"><?php esc_html_e('A place for your projects. A home for your models.', 'haunted-tech'); ?></p><p><?php esc_html_e('Bring your files, choose a skill, and pick up where you left off. Work locally or connect your own cloud provider.', 'haunted-tech'); ?></p></div>
-<a class="mp-edition mp-free" href="https://github.com/codalanguez/MechApe-Obsidian"><span class="mp-edition-top"><?php esc_html_e('For your Obsidian vault', 'haunted-tech'); ?><span class="mp-price"><?php esc_html_e('Free', 'haunted-tech'); ?></span></span><strong><?php esc_html_e('Get the community edition', 'haunted-tech'); ?> <span aria-hidden="true">↗</span></strong><span><?php esc_html_e('Sidebar chat, reusable skills, and note tools.', 'haunted-tech'); ?></span></a>
-<a class="mp-edition mp-desktop" href="https://payhip.com/b/OAadS"><span class="mp-edition-top"><?php esc_html_e('For your whole workspace', 'haunted-tech'); ?><span class="mp-price"><?php esc_html_e('$29 once', 'haunted-tech'); ?></span></span><strong><?php esc_html_e('Buy for Windows', 'haunted-tech'); ?> <span aria-hidden="true">↗</span></strong><span><?php esc_html_e('Signed Windows app. Available now.', 'haunted-tech'); ?></span></a>
-<div class="mp-preview mp-panel"><div class="mp-preview-heading"><?php esc_html_e('Inside the desktop app', 'haunted-tech'); ?><span><?php esc_html_e('Local workspace', 'haunted-tech'); ?></span></div><a href="<?php echo esc_url($shot); ?>" target="_blank" rel="noopener"><img src="<?php echo esc_url($shot); ?>" alt="<?php esc_attr_e('View full-size MechApe workspace screenshot (opens in a new tab)', 'haunted-tech'); ?>" width="1440" height="960"></a><p><?php esc_html_e('Desktop preview with an example project and conversation.', 'haunted-tech'); ?></p></div>
-<div class="mp-features"><div class="mp-panel"><strong><?php esc_html_e('Keep work together', 'haunted-tech'); ?></strong><p><?php esc_html_e('Files and instructions live with each project.', 'haunted-tech'); ?></p></div><div class="mp-panel"><strong><?php esc_html_e('Switch your approach', 'haunted-tech'); ?></strong><p><?php esc_html_e('Reusable skills for writing, research, and planning.', 'haunted-tech'); ?></p></div><div class="mp-panel"><strong><?php esc_html_e('Choose your engine', 'haunted-tech'); ?></strong><p><?php esc_html_e('Local models, or cloud access with your own key.', 'haunted-tech'); ?></p></div></div>
-<div class="mp-tour mp-panel"><p><?php esc_html_e('See the workspace, compare editions, and read the FAQs.', 'haunted-tech'); ?></p><a href="<?php echo esc_url(home_url('/mechape/')); ?>"><?php esc_html_e('Take the Full Tour', 'haunted-tech'); ?> <span aria-hidden="true">↗</span></a></div>
-</div></div></div>
+      <div class="mechape-frame mechape-bento-frame">
+        <div class="mp-toolbar"><span>CodeMonkeyArts</span><button class="mechape-close" aria-label="<?php esc_attr_e('Close', 'haunted-tech'); ?>">&times;</button></div>
+        <div class="mp-brand mp-panel">
+          <h2 class="mechape-name" id="mechape-name"><?php esc_html_e('MechApe has moved', 'haunted-tech'); ?></h2>
+          <p><?php esc_html_e('The app, downloads, and product details now live at CodeMonkeyArts.', 'haunted-tech'); ?></p>
+          <a class="service-btn" href="https://codemonkeyarts.com/mechape/"><?php esc_html_e('Explore MechApe', 'haunted-tech'); ?> <span aria-hidden="true">&#8599;</span></a>
+        </div>
+      </div>
+    </div>
     <?php
     return ob_get_clean();
 }
@@ -2449,7 +2415,7 @@ function ht_render_linktree($attributes = []) {
                 'modifier' => 'lt-tile--flat',
             ]);
             echo ht_linktree_tile([
-                'url'   => home_url('/#lab'),
+                'url'   => 'https://codemonkeyarts.com/',
                 'title' => __('The Lab', 'haunted-tech'),
                 'sub'   => __('Independent apps and open-source tools', 'haunted-tech'),
                 'glyph' => '&#9879;',

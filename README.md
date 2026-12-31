@@ -127,6 +127,12 @@ After activation, **Appearance → Editor (beta)** opens the Site Editor. From t
 
 ## What lives where
 
+### CodeMonkeyArts links
+
+The gallery is followed by one [Author Suite announcement](https://codemonkeyarts.com/mechape-author-suite/). The default footer omits the old product modal. WordPress Site Editor copies of the front page and footer take precedence over the matching theme files. Keep both versions aligned when changing either template.
+
+The primary menu, About bio and historical launch article are WordPress content. The Lab points to https://codemonkeyarts.com/ and the desktop and Obsidian tour points to https://codemonkeyarts.com/mechape/. The theme supplies the fallback menu and Links tile. The author social bar omits Payhip. The old store redirect still works for bookmarks. The historical MechApe migration scripts remain in the repository and no longer run during deployment.
+
 ### Hero slider — Start Here story shelf
 
 The carousel uses `ht_get_reader_index_entries()`, the same canonical collection rendered by the Start Here reader index. Each slide receives the story title, reader lane, hook, cover art, and true Episode One destination from that normalized entry. The featured serial leads; remaining web novels and anthology arcs retain their Start Here order. Up to six entries are shown. The slide stage keeps a 3:2 aspect ratio and scales against the available viewport height so the complete carousel is visible on entry without scrolling.

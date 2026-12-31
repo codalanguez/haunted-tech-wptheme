@@ -20,10 +20,11 @@ jobs:
       - name: Lint PHP
         run: find . -path ./.git -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
 
-      - name: Test story popup loading
+      - name: Test story popup loading and site links
         run: |
           node --check assets/main.js
           node tests/story-modal.cjs
+          node tests/site-links.cjs
 
       - name: Test theme-independent worker protection
         run: php tests/mcp-worker-guard.php
@@ -64,30 +65,6 @@ jobs:
             --exclude='.env' \
             -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes" \
             ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.THEME_PATH }}/
-
-      - name: Update MechApe sales page
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/open-mechape-sales.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
-
-      - name: Update MechApe 2.0.1 and plugin 0.1.10 page
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/update-mechape-2.0.1.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
-
-      - name: Update MechApe 2.0.2 readability release page
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/update-mechape-2.0.2.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
-
-      - name: Correct historical MechApe launch article
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/update-mechape-launch-article.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
 
       - name: Refresh links signup cache
         run: |

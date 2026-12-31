@@ -415,7 +415,7 @@ function haunted_tech_default_primary_menu() {
     echo '<li><a href="' . esc_url(home_url('/#books'))           . '">Finished Books</a></li>';
     echo '<li><a href="' . esc_url(home_url('/#newsletter'))      . '">Newsletter</a></li>';
     echo '<li><a href="' . esc_url(home_url('/#services'))        . '">Studio</a></li>';
-    echo '<li><a href="' . esc_url(home_url('/#lab'))             . '">The Lab</a></li>';
+    echo '<li><a href="' . esc_url('https://codemonkeyarts.com/')             . '">The Lab</a></li>';
     echo '<li><a href="' . esc_url(home_url('/#about'))      . '" data-open-about>About</a></li>';
     echo '</ul>';
 }
@@ -483,18 +483,6 @@ add_action('template_redirect', function () {
     wp_redirect('https://payhip.com/CodaLanguezLabs', 302, 'Haunted Tech');
     exit;
 }, 1);
-
-// Keep the shop in the shared social row on the homepage and links page.
-add_filter('wp_nav_menu_items', function ($items, $args) {
-    if (($args->theme_location ?? '') !== 'social' || strpos($items, '/go/payhip') !== false) {
-        return $items;
-    }
-    $label = __('Payhip — Coda Languez Labs', 'haunted-tech');
-    return $items . sprintf(
-        '<li><a href="https://codalanguez.com/go/payhip" rel="noopener" data-label="%1$s" aria-label="%1$s">%2$s</a></li>',
-        esc_attr($label), Haunted_Tech_Social_Walker::svg_for('https://codalanguez.com/go/payhip')
-    );
-}, 10, 2);
 
 if (!class_exists('Haunted_Tech_Social_Walker')) {
     class Haunted_Tech_Social_Walker extends Walker_Nav_Menu {
