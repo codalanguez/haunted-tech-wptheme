@@ -48,7 +48,7 @@ class Deployment(unittest.TestCase):
         (new / 'added.txt').write_text('new')
         (new / 'scripts/check-mcp-worker-guard.php').write_text(
             "<?php echo 'MCP POST initialize status: 200';")
-        self.command = ['bash', '-c', 'cd "$1" && exec bash remote.sh "$2"', 'test',
+        self.command = ['bash', '-c', 'cd "$1" && HOME="$1" exec bash remote.sh "$2"', 'test',
                         str(self.stage), str(self.theme)]
 
     def tearDown(self):

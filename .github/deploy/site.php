@@ -12,13 +12,18 @@ $_SERVER['HTTPS'] = 'on';
 $_SERVER['SERVER_PORT'] = '443';
 $_SERVER['REQUEST_URI'] = '/';
 require dirname(HT_DEPLOY_DIR, 3) . '/wp-load.php';
-if (untrailingslashit(get_option('home')) !== 'https://codalanguez.com'
-    || get_stylesheet() !== HT_DEPLOY_SLUG || get_template() !== HT_DEPLOY_SLUG
-    || realpath(get_template_directory()) !== HT_DEPLOY_DIR || is_multisite()) {
-    throw new RuntimeException('Unexpected WordPress site or active theme');
-}
-if (!is_callable(['\\TenWebOptimizer\\OptimizerAdmin', 'clear_cache'])) {
-    throw new RuntimeException('10Web cache API unavailable');
+foreach ([
+    'home URL' => untrailingslashit(get_option('home')) === 'https://codalanguez.com',
+    'stylesheet' => get_stylesheet() === HT_DEPLOY_SLUG,
+    'template' => get_template() === HT_DEPLOY_SLUG,
+    'template directory' => realpath(get_template_directory()) === HT_DEPLOY_DIR,
+    'single-site installation' => !is_multisite(),
+    '10Web cache API' => is_callable(['\\TenWebOptimizer\\OptimizerAdmin', 'clear_cache']),
+] as $label => $valid) {
+    if (!$valid) {
+        fwrite(STDERR, "Verification failed for $label\n");
+        exit(1);
+    }
 }
 if ($argv[1] === 'refresh') {
     wp_clean_themes_cache();

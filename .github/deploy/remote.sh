@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Keep the original theme until the runner confirms the public pages work.
 set -euo pipefail
+trap 'echo "Server check failed at remote.sh line $LINENO (status $?)" >&2' ERR
 [[ $PWD =~ ^/tmp/ht-[[:alnum:]]{10}$ && -O . && ! -e previous ]]
 dest=$1
 if [[ $dest == "~/"* ]]; then dest=$HOME/${dest:2}; fi
@@ -10,17 +11,22 @@ THEME_PATH=$(realpath "$dest")
 export THEME_PATH
 [[ $THEME_PATH == */wp-content/themes/haunted-tech-wptheme-main ]]
 [[ -f $THEME_PATH/style.css && -f $THEME_PATH/functions.php ]]
-exec 9<"$THEME_PATH"
-flock -n 9
-for php in php8.5 php8.4 php8.3 php8.2 php8.1 php8.0 php; do
+echo 'Validated destination and private staging directory'
+# Use a writable file for exclusive locking on network-mounted directories.
+umask 077
+exec 9>>"$HOME/.haunted-tech-deployment.lock"
+flock -n 9 || { echo 'Could not acquire deployment lock' >&2; exit 1; }
+umask 022
+for php in php8.4 php8.3 php8.2 php8.1 php8.0 php8.5 php; do
     if command -v "$php" >/dev/null && "$php" -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then
         break
     fi
 done
 "$php" -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'
+echo "Checking WordPress with $php"
 site() {
     local output
-    output=$("$php" site.php "$1" </dev/null) || return 1
+    output=$("$php" site.php "$1" </dev/null) || { echo "WordPress $1 failed" >&2; return 1; }
     printf '%s\n' "$output"
     grep -Fxq 'Verified codalanguez.com and active Haunted Tech theme' <<< "$output"
 }
@@ -44,7 +50,7 @@ rsync -a "${filters[@]}" "$THEME_PATH/" previous/
 verify_copy previous
 echo 'Verified previous theme snapshot'
 restore() {
-    trap - EXIT
+    trap - EXIT ERR
     trap '' HUP INT TERM PIPE
     echo 'Deployment unconfirmed. Restoring previous theme.' >&2 || true
     if ! rsync -ac --delete-delay --delay-updates "${filters[@]}" previous/ "$THEME_PATH/" ||
