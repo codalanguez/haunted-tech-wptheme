@@ -2,121 +2,70 @@ name: Deploy to WordPress
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
-    name: rsync to 10Web via SSH
+  test:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      # A parse error in a theme file is a white screen on the live site, and
-      # there is no PHP binary on the authoring machine to catch it first.
-      # ubuntu-latest ships one, so lint here — a failure stops the rsync.
-      - name: Lint PHP
-        run: find . -path ./.git -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
-
-      - name: Test story popup loading and site links
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Lint PHP, JavaScript and deployment scripts
         run: |
+          find . -path ./.git -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
           node --check assets/main.js
+          bash -n .github/deploy/remote.sh
+          bash -n .github/deploy/smoke.sh
+      - name: Test story popup, links and worker protection
+        run: |
           node tests/story-modal.cjs
           node tests/site-links.cjs
+          php tests/mcp-worker-guard.php
+      - name: Rehearse publishing and automatic recovery
+        run: python3 -B .github/deploy/test_rollback.py
 
-      - name: Test theme-independent worker protection
-        run: php tests/mcp-worker-guard.php
-
-      - name: Write SSH key
+  deploy:
+    needs: test
+    if: github.repository == 'codalanguez/haunted-tech-wptheme' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: haunted-tech-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify MechApe redirect and external product page
+        run: bash .github/deploy/smoke.sh product
+      - name: Reject superseded releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Prepare SSH host verification
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
         run: |
           mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
           for attempt in 1 2 3; do
-            if ssh-keyscan -T 10 -t ed25519 -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} > ~/.ssh/known_hosts && test -s ~/.ssh/known_hosts; then
+            if ssh-keyscan -T 10 -t ed25519 -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts && test -s ~/.ssh/known_hosts; then
               break
             fi
             sleep 2
           done
           test -s ~/.ssh/known_hosts
-
-      # Install the MU plugin first, while the previous theme guard still exists.
-      # Never mirror/delete the shared mu-plugins directory owned by WordPress.
-      - name: Install must-use worker protection
-        run: |
-          rsync -azR --chmod=D755,F644 \
-            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes" \
-            mu-plugins/coda-mcp-worker-guard.php scripts/install-mcp-worker-guard.php \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.THEME_PATH }}/
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/install-mcp-worker-guard.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
-
-      - name: Deploy via rsync
-        run: |
-          rsync -az --delete --chmod=D755,F644 \
-            --exclude='.git/' \
-            --exclude='.github/' \
-            --exclude='node_modules/' \
-            --exclude='.DS_Store' \
-            --exclude='*.log' \
-            --exclude='.env' \
-            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes" \
-            ./ ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.THEME_PATH }}/
-
-      - name: Refresh links signup cache
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/refresh-links-signup-cache.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
-
-      - name: Verify MCP worker guard
-        run: |
-          ssh -i ~/.ssh/deploy_key -p ${{ secrets.SSH_PORT }} -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
-            "for candidate in php8.4 php8.3 php8.2 php8.1 php8.0 php; do if command -v \$candidate >/dev/null 2>&1 && \$candidate -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then exec \$candidate '${{ secrets.THEME_PATH }}/scripts/check-mcp-worker-guard.php'; fi; done; echo 'PHP 8 or newer CLI required' >&2; exit 1"
-
-      - name: Smoke test reader funnel
-        continue-on-error: true
-        timeout-minutes: 1
-        run: |
-          page="$(mktemp)"
-          curl --fail --silent --show-error \
-            --retry 1 --retry-all-errors --retry-delay 5 --max-time 15 \
-            --user-agent "Haunted-Tech-Deploy-Check/1.0" \
-            "https://codalanguez.com/the-first-sky/?deploy-check=${GITHUB_SHA}" \
-            --output "$page"
-          grep --fixed-strings 'class="flagship-serial"' "$page"
-          grep --fixed-strings 'data-serial-action="start-reading"' "$page"
-          grep --fixed-strings 'data-serial-action="episode-read"' "$page"
-          grep --fixed-strings 'data-serial-action="follow-substack"' "$page"
-          grep --fixed-strings 'data-serial="custodian"' "$page"
-          grep --fixed-strings 'href="https://codalanguez.com/start-here/"' "$page"
-
-      - name: Smoke test homepage story carousel
-        continue-on-error: true
-        timeout-minutes: 1
-        run: |
-          page="$(mktemp)"
-          curl --fail --silent --show-error \
-            --retry 1 --retry-all-errors --retry-delay 5 --max-time 15 \
-            --user-agent "Haunted-Tech-Deploy-Check/1.0" \
-            "https://codalanguez.com/?deploy-check=${GITHUB_SHA}" \
-            --output "$page"
-          grep --fixed-strings 'id="hero-slider"' "$page"
-          grep --fixed-strings 'aria-label="Story carousel"' "$page"
-          grep --fixed-strings 'data-serial-action="start-reading"' "$page"
-
-      - name: Verify MechApe redirect and product page
-        timeout-minutes: 1
-        run: |
-          page="$(mktemp)"
-          result="$(curl --fail --silent --show-error --location --max-redirs 3 --max-time 25 \
-            --write-out '%{http_code} %{url_effective}' --output "$page" \
-            "https://codalanguez.com/mechape/")"
-          test "$result" = "200 https://codemonkeyarts.com/mechape/"
-          grep --quiet --extended-regexp 'Desktop [0-9]+(\.[0-9]+){2}[^<]+Obsidian [0-9]+(\.[0-9]+){2}' "$page"
-          grep --quiet --fixed-strings 'Cloud API charges are separate.' "$page"
-          grep --quiet --fixed-strings 'https://payhip.com/b/OAadS' "$page"
+      - name: Snapshot, deploy, verify worker protection and confirm live reader pages or roll back
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          THEME_PATH: ${{ secrets.THEME_PATH }}
+        run: python3 -B .github/deploy/publish.py
